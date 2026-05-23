@@ -15,14 +15,14 @@ export class PropertiesHandler implements OrgHandler {
   private readonly propertiesEnd = ':end:';
 
   constructor(
-    private ctx: AstContext,
+    _ctx: AstContext,
     private astBuilder: AstBuilder,
     private tokenIterator: TokenIterator
   ) {}
 
   public isPropertyKeyword(): boolean {
-    const keyword = this.tokenIterator.currentValue;
-    return keyword.startsWith(':') && keyword.trim().endsWith(':');
+    const keyword = this.tokenIterator.currentValue.trim();
+    return keyword.startsWith(':') && keyword.endsWith(':');
   }
 
   public isBlockPropertyKeyword(): boolean {
@@ -38,7 +38,7 @@ export class PropertiesHandler implements OrgHandler {
     const isPropertyStartKeyword = rawKeywordName === this.propertiesBegin;
 
     if (isPropertyStartKeyword) {
-      this.propertiesBeginNode = keywordNode;
+      this.propertiesBeginNode = this.getPropertyDrawerStartNode(keywordNode);
       return keywordNode;
     }
 
@@ -69,10 +69,17 @@ export class PropertiesHandler implements OrgHandler {
     return propertyDrawerNode;
   }
 
+  private getPropertyDrawerStartNode(keywordNode: OrgNode): OrgNode {
+    if (!keywordNode.prev?.is(NodeType.Indent)) {
+      return keywordNode;
+    }
+    return keywordNode.prev;
+  }
+
   private hasOnlyAllowedPrecedingSiblings(node: OrgNode): boolean {
     let current = node.prev;
     while (current) {
-      if (current.isNot(NodeType.Planning, NodeType.NewLine)) {
+      if (current.isNot(NodeType.Planning, NodeType.NewLine, NodeType.Indent)) {
         return false;
       }
       current = current.prev;

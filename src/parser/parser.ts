@@ -40,7 +40,13 @@ class Parser {
     private readonly tableHandler: TableHandler,
     private readonly planningHandler: PlanningHandler,
     private readonly clockHandler: ClockHandler
-  ) {}
+  ) {
+    this.holdOnHandlers = [
+      this.colonHandler,
+      this.keywordHandler,
+      this.commentHandler,
+    ];
+  }
 
   public parse(): OrgNode {
     this.buildTree();
@@ -60,11 +66,10 @@ class Parser {
    * Handlers who can hold the parsing process and force attach
    * next tokens to the handle operation
    */
-  private holdOnHandlers = [
-    this.colonHandler,
-    this.keywordHandler,
-    this.commentHandler,
-  ];
+  private readonly holdOnHandlers: Array<{
+    onHold: boolean;
+    handleHolded(): OrgNode | void;
+  }>;
 
   private readonly tokensHandlers = {
     [TokenType.Headline]: () => this.handleHeadline(),

@@ -223,4 +223,148 @@ describe('Properties', () => {
       "
     `);
   });
+
+  it('Should parse indented property drawer under headline', () => {
+    const orgDoc = `* Headline
+   :PROPERTIES:
+   :STYLE: habit
+   :END:`;
+    const result = parse(orgDoc);
+
+    expect(hasNodeIncorrectRanges(result, orgDoc)).toBeFalsy();
+    expect(result.toString()).toMatchInlineSnapshot(`
+      "root [0-52]
+        headline [0-52]
+            :level 1:
+            :style  habit:
+          title [0-11]
+            operator [0-2] ("* ")
+            text [2-10] ("Headline")
+            newLine [10-11]
+          section [11-52]
+            propertyDrawer [11-52]
+              indent [11-14] ("   ")
+              property [14-26]
+                text [14-26] (":PROPERTIES:")
+              newLine [26-27]
+              indent [27-30] ("   ")
+              property [30-43]
+                text [30-38] (":STYLE: ")
+                text [38-43] ("habit")
+              newLine [43-44]
+              indent [44-47] ("   ")
+              property [47-52]
+                text [47-52] (":END:")
+      "
+    `);
+  });
+
+  it('Should parse indented property drawer with multi-key', () => {
+    const orgDoc = `* TODO Meditate
+   SCHEDULED: <2026-05-12 Mon .+1d>
+   :PROPERTIES:
+   :STYLE:    habit
+   :CREATED:  2026-05-12
+   :END:`;
+    const result = parse(orgDoc);
+
+    expect(hasNodeIncorrectRanges(result, orgDoc)).toBeFalsy();
+    expect(result.toString()).toMatchInlineSnapshot(`
+      "root [0-121]
+        headline [0-121]
+            :level 1:
+            :style     habit:
+            :created   2026-05-12:
+          title [0-16]
+            operator [0-2] ("* ")
+            todoKeyword [2-6] ("TODO")
+            text [6-15] (" Meditate")
+            newLine [15-16]
+          section [16-121]
+            planning [16-51]
+              indent [16-19] ("   ")
+              planningKeyword [19-29] ("SCHEDULED:")
+              text [29-30] (" ")
+              date [30-51]
+                operator [30-31] ("<")
+                text [31-50] ("2026-05-12 Mon .+1d")
+                operator [50-51] (">")
+            newLine [51-52]
+            propertyDrawer [52-121]
+              indent [52-55] ("   ")
+              property [55-67]
+                text [55-67] (":PROPERTIES:")
+              newLine [67-68]
+              indent [68-71] ("   ")
+              property [71-87]
+                text [71-79] (":STYLE: ")
+                text [79-87] ("   habit")
+              newLine [87-88]
+              indent [88-91] ("   ")
+              property [91-112]
+                text [91-101] (":CREATED: ")
+                text [101-112] (" 2026-05-12")
+              newLine [112-113]
+              indent [113-116] ("   ")
+              property [116-121]
+                text [116-121] (":END:")
+      "
+    `);
+  });
+
+  it('Should parse level-2 headline with indented properties', () => {
+    const orgDoc = `* Habits
+
+** TODO Drink water
+   SCHEDULED: <2026-05-23 Sat .+1d>
+   :PROPERTIES:
+   :STYLE: habit
+   :END:`;
+    const result = parse(orgDoc);
+
+    expect(hasNodeIncorrectRanges(result, orgDoc)).toBeFalsy();
+    expect(result.toString()).toMatchInlineSnapshot(`
+      "root [0-107]
+        headline [0-107]
+            :level 1:
+          title [0-9]
+            operator [0-2] ("* ")
+            text [2-8] ("Habits")
+            newLine [8-9]
+          section [9-107]
+            newLine [9-10]
+            headline [10-107]
+                :level 2:
+                :style  habit:
+              title [10-30]
+                operator [10-13] ("** ")
+                todoKeyword [13-17] ("TODO")
+                text [17-29] (" Drink water")
+                newLine [29-30]
+              section [30-107]
+                planning [30-65]
+                  indent [30-33] ("   ")
+                  planningKeyword [33-43] ("SCHEDULED:")
+                  text [43-44] (" ")
+                  date [44-65]
+                    operator [44-45] ("<")
+                    text [45-64] ("2026-05-23 Sat .+1d")
+                    operator [64-65] (">")
+                newLine [65-66]
+                propertyDrawer [66-107]
+                  indent [66-69] ("   ")
+                  property [69-81]
+                    text [69-81] (":PROPERTIES:")
+                  newLine [81-82]
+                  indent [82-85] ("   ")
+                  property [85-98]
+                    text [85-93] (":STYLE: ")
+                    text [93-98] ("habit")
+                  newLine [98-99]
+                  indent [99-102] ("   ")
+                  property [102-107]
+                    text [102-107] (":END:")
+      "
+    `);
+  });
 });

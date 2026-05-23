@@ -495,7 +495,9 @@ export class Tokenizer {
     const prev = this.lastToken?.prev;
     const isPrevText = this.lastToken?.isType(TokenType.Text);
     const isLastColon = prev?.value === ':';
-    const isPropertyStartedFromnewLine = this.isEol(prev?.prev);
+    const isPropertyStartedFromnewLine = this.isEolWithOptionalIndent(
+      prev?.prev
+    );
 
     if (isPrevText && isLastColon && isPropertyStartedFromnewLine) {
       this.createToken({ type: TokenType.Operator, value: c });
