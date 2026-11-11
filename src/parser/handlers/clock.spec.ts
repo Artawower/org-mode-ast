@@ -1,5 +1,6 @@
 import { parse } from '../parser';
 import { hasNodeIncorrectRanges } from '../../test-helper';
+import { OrgNode } from '../../models/index.js';
 
 describe('Clock', () => {
   it('should parse open (running) clock', () => {
@@ -158,5 +159,127 @@ CLOCK: [2024-01-01 Mon 10:00]--[2024-01-01 Mon 12:00] =>  2:00
           operator [38-39] ("]")
       "
     `);
+  });
+
+  it('should keep earlier logbook clocks intact while wrapping later ones', () => {
+    const orgDoc = `* TODO Task
+:LOGBOOK:
+CLOCK: [2024-01-01 Mon 10:00]--[2024-01-01 Mon 11:00] =>  1:00
+CLOCK: [2024-01-02 Tue 10:00]--[2024-01-02 Tue 10:30] =>  0:30
+:END:
+`;
+    const result = parse(orgDoc);
+
+    expect(hasNodeIncorrectRanges(result, orgDoc)).toBeFalsy();
+    expect(result.toString()).toMatchInlineSnapshot(`
+      "root [0-154]
+        headline [0-154]
+            :level 1:
+          title [0-12]
+            operator [0-2] ("* ")
+            todoKeyword [2-6] ("TODO")
+            text [6-11] (" Task")
+            newLine [11-12]
+          section [12-154]
+            property [12-21]
+              text [12-21] (":LOGBOOK:")
+            newLine [21-22]
+            clock [22-84]
+              clockKeyword [22-28] ("CLOCK:")
+              text [28-29] (" ")
+              dateRange [29-75]
+                date [29-51]
+                  operator [29-30] ("[")
+                  text [30-50] ("2024-01-01 Mon 10:00")
+                  operator [50-51] ("]")
+                operator [51-53] ("--")
+                date [53-75]
+                  operator [53-54] ("[")
+                  text [54-74] ("2024-01-01 Mon 11:00")
+                  operator [74-75] ("]")
+              clockDuration [75-84]
+                operator [75-80] (" =>  ")
+                text [80-84] ("1:00")
+            newLine [84-85]
+            clock [85-147]
+              clockKeyword [85-91] ("CLOCK:")
+              text [91-92] (" ")
+              dateRange [92-138]
+                date [92-114]
+                  operator [92-93] ("[")
+                  text [93-113] ("2024-01-02 Tue 10:00")
+                  operator [113-114] ("]")
+                operator [114-116] ("--")
+                date [116-138]
+                  operator [116-117] ("[")
+                  text [117-137] ("2024-01-02 Tue 10:30")
+                  operator [137-138] ("]")
+              clockDuration [138-147]
+                operator [138-143] (" =>  ")
+                text [143-147] ("0:30")
+            newLine [147-148]
+            property [148-153]
+              text [148-153] (":END:")
+            newLine [153-154]
+      "
+    `);
+  });
+
+  it('should keep list item ranges when a clock follows the list', () => {
+    const orgDoc = `* Task
+- Item
+CLOCK: [2024-01-01 Mon 10:00]`;
+    const result = parse(orgDoc);
+
+    expect(hasNodeIncorrectRanges(result, orgDoc)).toBeFalsy();
+    expect(result.toString()).toMatchInlineSnapshot(`
+      "root [0-43]
+        headline [0-43]
+            :level 1:
+          title [0-7]
+            operator [0-2] ("* ")
+            text [2-6] ("Task")
+            newLine [6-7]
+          section [7-43]
+            list [7-14]
+                :unordered:
+                :level 0:
+              listItem [7-14]
+                title [7-14]
+                  operator [7-9] ("- ")
+                  text [9-13] ("Item")
+                  newLine [13-14]
+            clock [14-43]
+              clockKeyword [14-20] ("CLOCK:")
+              text [20-21] (" ")
+              date [21-43]
+                operator [21-22] ("[")
+                text [22-42] ("2024-01-01 Mon 10:00")
+                operator [42-43] ("]")
+      "
+    `);
+  });
+
+  it('should wrap logbook clocks in linear position recalculations', () => {
+    const countRecalculations = (clockCount: number): number => {
+      const clock =
+        'CLOCK: [2024-01-01 Mon 10:00]--[2024-01-01 Mon 11:00] =>  1:00\n';
+      const orgDoc = `* TODO Task\n:LOGBOOK:\n${clock.repeat(
+        clockCount
+      )}:END:\n`;
+      const prototype = OrgNode.prototype as unknown as Record<
+        string,
+        () => void
+      >;
+      const spy = jest.spyOn(prototype, 'recalculateForEachNestedNodes');
+      parse(orgDoc);
+      const calls = spy.mock.calls.length;
+      spy.mockRestore();
+      return calls;
+    };
+
+    const growth = countRecalculations(200) / countRecalculations(100);
+
+    expect(growth).toBeLessThan(3);
   });
 });

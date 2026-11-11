@@ -59,21 +59,26 @@ export class ClockHandler {
       return;
     }
 
-    const allChildren = [...parent.children];
-    const clockStart = allChildren.indexOf(lineNodes[0]);
-    const before = allChildren.slice(0, clockStart);
-    const after = allChildren.slice(clockStart + lineNodes.length);
-
-    parent.removeChildren(allChildren);
+    const trailingNodes = this.collectFollowingSiblings(lineNodes[lineNodes.length - 1]);
+    parent.removeChildren([...lineNodes, ...trailingNodes]);
 
     const clockNode = new OrgNode({ type: NodeType.Clock });
     clockNode.addChildren(this.buildClockChildren(lineNodes));
 
-    before.forEach((child) => parent.addChild(child));
     parent.addChild(clockNode);
-    after.forEach((child) => parent.addChild(child));
+    trailingNodes.forEach((child) => parent.addChild(child));
 
     this.astBuilder.saveLastNode(clockNode.children?.last ?? clockNode);
+  }
+
+  private collectFollowingSiblings(node: OrgNode): OrgNode[] {
+    const siblings: OrgNode[] = [];
+    let current = node.next;
+    while (current) {
+      siblings.push(current);
+      current = current.next;
+    }
+    return siblings;
   }
 
   private buildClockChildren(nodes: OrgNode[]): OrgNode[] {
