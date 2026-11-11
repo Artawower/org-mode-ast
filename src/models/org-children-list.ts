@@ -338,14 +338,15 @@ export class OrgChildrenList implements Iterable<OrgNode> {
    * @param nodes - The nodes to be removed from the OrgChildrenList
    */
   public removeNodes(nodes: OrgNode[] | OrgChildrenList): void {
-    let orgListChild = this.header;
+    const pendingNodes = new Set<OrgNode>(nodes);
+    let orgListChild = this.tail;
 
-    while (orgListChild) {
-      const orgNode = orgListChild.value;
-      if (nodes.find((n) => n === orgNode)) {
+    while (orgListChild && pendingNodes.size) {
+      const previous = orgListChild.prev;
+      if (pendingNodes.delete(orgListChild.value)) {
         this.removeNode(orgListChild);
       }
-      orgListChild = orgListChild.next;
+      orgListChild = previous;
     }
   }
 

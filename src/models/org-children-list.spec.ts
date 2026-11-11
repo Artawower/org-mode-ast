@@ -352,4 +352,61 @@ describe('Org children', () => {
       `"First nodeSecond nodeThird node"`
     );
   });
+
+  describe('removeNodes', () => {
+    const createTextNodes = (count: number): OrgNode[] =>
+      Array.from(
+        { length: count },
+        (_, index) => new OrgNode({ type: NodeType.Text, value: `n${index}` })
+      );
+    const listValues = (list: OrgChildrenList): string[] =>
+      list.map((node) => node.value);
+
+    it('should remove head, middle and tail nodes in one call', () => {
+      const nodes = createTextNodes(5);
+      nodes.forEach((node) => children.push(node));
+
+      children.removeNodes([nodes[4], nodes[0], nodes[2]]);
+
+      expect(listValues(children)).toEqual(['n1', 'n3']);
+      expect(children.length).toBe(2);
+      expect(children.first).toBe(nodes[1]);
+      expect(children.last).toBe(nodes[3]);
+    });
+
+    it('should accept another children list as the nodes to remove', () => {
+      const nodes = createTextNodes(3);
+      nodes.forEach((node) => children.push(node));
+      const removed = new OrgChildrenList();
+      removed.push(nodes[1]);
+
+      children.removeNodes(removed);
+
+      expect(listValues(children)).toEqual(['n0', 'n2']);
+    });
+
+    it('should ignore nodes that are not in the list', () => {
+      const nodes = createTextNodes(2);
+      nodes.forEach((node) => children.push(node));
+      const [foreignNode] = createTextNodes(1);
+
+      children.removeNodes([foreignNode]);
+
+      expect(listValues(children)).toEqual(['n0', 'n1']);
+      expect(children.length).toBe(2);
+    });
+
+    it('should leave an empty list after removing every node', () => {
+      const nodes = createTextNodes(3);
+      nodes.forEach((node) => children.push(node));
+
+      children.removeNodes(nodes);
+
+      expect(children.length).toBe(0);
+      expect(children.first).toBeUndefined();
+      expect(children.last).toBeUndefined();
+      expect(children.asArray()).toEqual([]);
+    });
+  });
 });
+
